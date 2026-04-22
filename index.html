@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مهمة إنقاذ الفعل المضارع | أ. أحمد خيري</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background: #2c3e50; 
+            text-align: center; 
+            color: #fff; 
+            transition: background 0.8s ease;
+            margin: 0; padding: 20px;
+        }
+        .container { 
+            background: rgba(0, 0, 0, 0.7); 
+            padding: 25px; 
+            border-radius: 20px; 
+            max-width: 600px; 
+            margin: auto; 
+            border: 3px solid #ffcc00;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .stats-bar { display: flex; justify-content: space-around; margin-bottom: 20px; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 10px; }
+        .hearts { color: #ff4d4d; font-size: 22px; }
+        .score { color: #00ffcc; font-size: 22px; }
+        
+        #sentence { font-size: 26px; margin: 25px 0; color: #f1c40f; min-height: 60px; }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button { 
+            background: #f1c40f; border: none; padding: 12px; 
+            font-size: 18px; cursor: pointer; border-radius: 10px; font-weight: bold;
+            transition: 0.3s; color: #2c3e50; font-family: 'Cairo';
+        }
+        button:hover:not(:disabled) { background: #fff; transform: scale(1.03); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .next-btn { background: #27ae60; color: white; width: 100%; margin-top: 20px; display: none; }
+        
+        .progress-container { background: #444; border-radius: 10px; height: 12px; margin: 15px 0; }
+        .progress-bar { background: #00ffcc; height: 100%; width: 0%; border-radius: 10px; transition: 0.5s; }
+
+        .teacher-signature {
+            margin-top: 25px; padding-top: 15px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.3);
+            font-size: 16px; color: #bdc3c7;
+        }
+        .teacher-name { color: #ffcc00; font-size: 20px; display: block; }
+        
+        /* تأثير المستوى الصعب */
+        .hard-mode { background: #7b241c; }
+        #explanation { margin: 15px 0; font-weight: bold; min-height: 24px; }
+    </style>
+</head>
+<body id="game-body">
+
+<div class="container" id="main-container">
+    <h1 style="margin-top:0">🎮 مهمة إنقاذ المضارع</h1>
+    
+    <div class="stats-bar">
+        <div class="score">⭐ <span id="score">0</span></div>
+        <div id="level-tag">المستوى: سهل</div>
+        <div class="hearts" id="hearts">❤️❤️❤️</div>
+    </div>
+
+    <div class="progress-container"><div class="progress-bar" id="progress"></div></div>
+    
+    <p id="timer-display">⏱️ الوقت المتبقي: <span id="time">15</span> ثانية</p>
+
+    <div id="game-box">
+        <h2 id="sentence">تحميل التحدي...</h2>
+        <div id="options" class="options-grid"></div>
+        <div id="explanation"></div>
+        <button id="next-btn" class="next-btn" onclick="nextQuestion()">السؤال التالي ⬅️</button>
+    </div>
+
+    <div class="teacher-signature">
+        إعداد وتصميم المعلم
+        <span class="teacher-name">أ/ أحمد خيري ✍️</span>
+    </div>
+</div>
+
+<script>
+let score = 0;
+let current = 0;
+let hearts = 3;
+let time = 15;
+let timer;
+
+const questions = [
+    { q: "يجب أن ___ الطالبُ دروسه.", options: ["يذاكرَ", "يذاكرُ", "يذاكرْ"], correct: "يذاكرَ", level: "سهل", exp: "منصوب بالفتحة الظاهرة (صحيح الآخر)" },
+    { q: "لن ___ المؤمنُ في عمل الخير.", options: ["يقصرَ", "يقصرُ", "يقصرِ"], correct: "يقصرَ", level: "سهل", exp: "منصوب بالفتحة الظاهرة" },
+    { q: "عليك أن ___ إلى الحق.", options: ["تسعىَ", "تسعىُ", "تسعين"], correct: "تسعىَ", level: "متوسط", exp: "منصوب بالفتحة المقدرة (معتل بالألف)" },
+    { q: "المسلم لن ___ إلا الله.", options: ["يدعوَ", "يدعوُ", "يدعو"], correct: "يدعوَ", level: "متوسط", exp: "تظهر الفتحة على الواو والياء لخفتها" },
+    { q: "يجب أن ___ بجد لتنجحوا.", options: ["تجتهدون", "تجتهدوا", "تجتهدواُ"], correct: "تجتهدوا", level: "صعب 🔥", exp: "منصوب بحذف النون (الأفعال الخمسة)" },
+    { q: "أيتها الطالبة، لن ___ في الامتحان.", options: ["ترسبين", "ترسبي", "ترسبا"], correct: "ترسبي", level: "صعب 🔥", exp: "حذف النون (ياء المخاطبة)" }
+];
+
+function startTimer() {
+    clearInterval(timer);
+    time = 15;
+    document.getElementById("time").innerText = time;
+    timer = setInterval(() => {
+        time--;
+        document.getElementById("time").innerText = time;
+        if (time <= 0) {
+            handleWrongAnswer("⏳ انتهى الوقت!");
+        }
+    }, 1000);
+}
+
+function loadQuestion() {
+    if (hearts <= 0) return;
+    
+    let qData = questions[current];
+    document.getElementById("game-body").className = qData.level.includes("صعب") ? "hard-mode" : "";
+    document.getElementById("level-tag").innerText = "المستوى: " + qData.level;
+    document.getElementById("sentence").innerText = qData.q;
+    document.getElementById("explanation").innerText = "";
+    document.getElementById("next-btn").style.display = "none";
+    
+    let optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+    
+    qData.options.forEach(opt => {
+        let btn = document.createElement("button");
+        btn.innerText = opt;
+        btn.onclick = () => checkAnswer(opt);
+        optionsDiv.appendChild(btn);
+    });
+
+    updateProgress();
+    startTimer();
+}
+
+function checkAnswer(selected) {
+    clearInterval(timer);
+    let qData = questions[current];
+    let btns = document.querySelectorAll("#options button");
+    btns.forEach(b => b.disabled = true);
+
+    if (selected === qData.correct) {
+        score += 20;
+        document.getElementById("score").innerText = score;
+        document.getElementById("explanation").innerHTML = `<span style="color:#00ffcc">✅ إجابة صحيحة! ${qData.exp}</span>`;
+        document.getElementById("next-btn").style.display = "block";
+    } else {
+        handleWrongAnswer(`❌ إجابة خاطئة! الإجابة هي: ${qData.correct}`);
+    }
+}
+
+function handleWrongAnswer(msg) {
+    clearInterval(timer);
+    hearts--;
+    document.getElementById("hearts").innerText = "❤️".repeat(hearts) + "🖤".repeat(3-hearts);
+    document.getElementById("explanation").innerHTML = `<span style="color:#ff4d4d">${msg}</span>`;
+    
+    if (hearts > 0) {
+        document.getElementById("next-btn").style.display = "block";
+    } else {
+        setTimeout(gameOver, 1500);
+    }
+}
+
+function updateProgress() {
+    let p = (current / questions.length) * 100;
+    document.getElementById("progress").style.width = p + "%";
+}
+
+function nextQuestion() {
+    current++;
+    if (current < questions.length) {
+        loadQuestion();
+    } else {
+        winGame();
+    }
+}
+
+function gameOver() {
+    document.getElementById("main-container").innerHTML = `
+        <h1 style="color:#ff4d4d">انتهت المحاولات 💀</h1>
+        <p style="font-size:20px">للأسف، لم تستطع إنقاذ الفعل المضارع هذه المرة.</p>
+        <h2>نقاطك: ${score}</h2>
+        <button onclick="location.reload()">حاول مرة أخرى</button>
+        <div class="teacher-signature">أ/ أحمد خيري</div>
+    `;
+}
+
+function winGame() {
+    document.getElementById("main-container").innerHTML = `
+        <h1 style="color:#00ffcc">🏆 بطل القواعد!</h1>
+        <p style="font-size:20px">مبروك! لقد أنقذت الفعل المضارع وأتقنت إعرابه.</p>
+        <h2>النقاط النهائية: ${score}</h2>
+        <button onclick="location.reload()">العب مجدداً</button>
+        <div class="teacher-signature">مع تحيات مصمم المهمة<br><span class="teacher-name">أ/ أحمد خيري ✍️</span></div>
+    `;
+}
+
+window.onload = loadQuestion;
+</script>
+</body>
+</html>
